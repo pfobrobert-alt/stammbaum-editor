@@ -56,6 +56,8 @@ body.mapOnly .edit-only{display:none}
 @media (max-width:700px){#main{flex-direction:column}#left{width:auto;height:40%}#split{display:none}}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:560px;padding:18px 20px}
 dialog::backdrop{background:#0006}
+body.embed .title,body.embed .bar label,body.embed .bar .sep,body.embed #newStore,body.embed #help{display:none}body.embed{--acc:#2383e2}#sync[aria-pressed=true],body.embed #details[aria-pressed=true]{background:none;color:var(--mute);border-color:var(--line)}
+#main{position:relative}#gate{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;text-align:center;background:var(--bg);color:var(--ink)}#gate[hidden]{display:none}#gate p{margin:0;max-width:420px;color:var(--mute)}#gate .pri{height:40px;padding:0 18px;background:var(--acc);border-color:var(--acc);color:#fff}
 dialog h2{margin:0 0 8px;font-size:17px}
 dialog code{background:var(--bg);padding:1px 5px;border-radius:4px}
 dialog li{margin-bottom:4px}
@@ -63,7 +65,7 @@ dialog label{display:block;margin:10px 0;font-size:13px;color:var(--mute)}
 dialog input{display:block;width:100%;height:38px;margin-top:4px;padding:0 10px;font:16px system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 dialog .pri{background:var(--acc);border-color:var(--acc);color:#fff}
-@media (max-width:700px){.title,.bar .sep{display:none}body.mapOnly #lvl1,body.mapOnly #lvlAll{display:none}button,select{height:38px;flex:none}.bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bar label{flex:none}.bar .grow{display:none}#status{order:-1}}
+@media (max-width:700px){.title,.bar .sep{display:none}body.mapOnly #lvl1,body.mapOnly #lvlAll{display:none}button,select{height:38px;flex:none}.bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bar label{flex:none}.bar .grow{display:none}#status{flex:none}#status.dirty{order:-1}}
 </style>
 </head>
 <body>
@@ -88,6 +90,7 @@ dialog .pri{background:var(--acc);border-color:var(--acc);color:#fff}
   <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
 </div>
 <div id="main">
+  <div id="gate" hidden><b>Dieses Gerät ist noch nicht verbunden</b><p>Trage einmal deinen Schlüssel ein. Danach erscheint dein Stammbaum hier von selbst.</p><button id="gateGo" class="pri">Schlüssel eintragen</button><button id="gateNo">Ohne Abgleich öffnen</button></div>
   <div id="left">
     <textarea id="src" spellcheck="false" aria-label="Markdown des Stammbaums"></textarea>
     <div id="err"></div>
@@ -20310,6 +20313,7 @@ markmap:
 - **LINIE-001-P00-B** · läuft
 `;
 const $ = id => document.getElementById(id);
+const embed = window.self !== window.top;
 const src = $('src'), status = $('status'), errBox = $('err');
 const params = new URLSearchParams(location.search);
 const slug = s => (s || '').toString().trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
@@ -20418,7 +20422,7 @@ function patchLayout(m) {
   m.fitAll = fitAll;
   m.fit = async max => {
     await fitAll(max);
-    if (innerWidth > 700 || !m.state.data) return;
+    if ((innerWidth > 700 && !embed) || !m.state.data) return;
     const box = m.svg.node().getBoundingClientRect(), k = window.d3.zoomTransform(m.svg.node()).k;
     if (k >= 0.6 || !box.width) return;
     const r = m.state.data.state.rect;
@@ -20514,7 +20518,7 @@ function load(k) {
   try { history.replaceState(null, '', u); } catch (e) {}
   const label = storeList()[k] || k;
   document.title = label + ' · Stammbaum-Editor';
-  detailsFolded = get('details:' + k) === '1'; $('details').setAttribute('aria-pressed', detailsFolded); $('details').textContent = detailsFolded ? 'Details auf' : 'Details zu';
+  detailsFolded = (get('details:' + k) ?? (embed ? '1' : '0')) === '1'; $('details').setAttribute('aria-pressed', detailsFolded); $('details').textContent = detailsFolded ? 'Details auf' : 'Details zu';
   let text = get('md:' + k);
   if (text === null) text = TEMPLATE(label);
   src.value = savedText = text;
@@ -20540,7 +20544,7 @@ function saveNow() {
 // Dieser Code enthält keine Daten und keinen Schlüssel.
 const cloud = (() => {
   const API = 'https://api.github.com', POLL = 60000, WAIT = 4000;
-  let cfg = getJSON('cloud', null), busy = null, again = false, pushT = null, verified = false;
+  let cfg = getJSON('cloud', null), busy = null, again = false, pushT = null, verified = false, gateOff = false;
   const st = k => getJSON('sync:' + k, {});
   const setSt = (k, v) => set('sync:' + k, JSON.stringify(v));
   const enc = t => { let s = ''; for (const b of new TextEncoder().encode(t)) s += String.fromCharCode(b); return btoa(s); };
@@ -20554,6 +20558,7 @@ const cloud = (() => {
     const b = $('sync'); if (!b) return;
     b.setAttribute('aria-pressed', !!cfg);
     b.textContent = cfg ? 'Abgleich an' : 'Abgleich einrichten';
+    $('gate').hidden = !!cfg || gateOff || !params.get('repo');
   }
   // Nie in ein öffentliches Repository schreiben.
   async function verify() {
@@ -20636,6 +20641,8 @@ const cloud = (() => {
       $('ghRepo').value = cfg ? cfg.repo : (params.get('repo') || ''); $('ghTok').value = ''; $('ghMsg').textContent = cfg ? 'Verbunden mit ' + cfg.repo : '';
       $('ghOff').hidden = !cfg; $('syncDlg').showModal();
     });
+    $('gateGo').addEventListener('click', () => $('sync').click());
+    $('gateNo').addEventListener('click', () => { gateOff = true; mark(); });
     $('ghOff').addEventListener('click', () => { cfg = null; verified = false; set('cloud', 'null'); mark(); $('syncDlg').close(); setStatus('Abgleich aus, Stand bleibt hier gespeichert'); });
     $('ghForm').addEventListener('submit', async e => {
       e.preventDefault();
@@ -20703,6 +20710,7 @@ $('lvlAll').addEventListener('click', () => expandTo(-1));
 function setMapOnly(on) {
   document.body.classList.toggle('mapOnly', on);
   $('mapOnly').setAttribute('aria-pressed', on);
+  $('mapOnly').textContent = on ? 'Bearbeiten' : 'Nur Karte';
   setTimeout(() => mm && mm.fit(), 30);
 }
 function setDetails(on, rerender) {
@@ -20754,10 +20762,11 @@ const w = get('width'); if (w) document.body.style.setProperty('--lw', w);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => mm && mm.fit(), 150); });
 
 // ---- start -----------------------------------------------------------
+document.body.classList.toggle('embed', embed);
 load(key);
 cloud.init(); cloud.run();
 const view = (params.get('ansicht') || params.get('view') || '').toLowerCase();
-if (view === 'karte' || view === 'map' || (!view && innerWidth <= 700)) setMapOnly(true);
+if (view === 'karte' || view === 'map' || (!view && (embed || innerWidth <= 700))) setMapOnly(true);
 })();
 </script>
 </body>
