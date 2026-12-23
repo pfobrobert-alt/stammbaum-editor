@@ -23,6 +23,7 @@ Pexels-Lizenz: frei nutzbar, Namensnennung nicht nötig. Seite je Foto: https://
 | schmelze.svg | TNTZ-O | Pexels 6804260 | Bence Szemerey | Pexels | 5000 px |
 | glukose.svg | Hovorka | Pexels 12326657 | Towfiqu barbhuiya | Pexels | 6000 px |
 | kompass.svg | Kurzanleitung, Agent Operating Guide | Pexels 32563237 | Nancy Zjaba | Pexels | 6000 px |
+| schmiede.svg | Schmieden | Pexels 4815488 | Lars Mai | Pexels | 6000 px |
 
 start.svg (20 Aufnahmen) enthält die Motive oben ohne Kompass, dazu:
 - Pexels 10479442 Marek Piwnicki, 7905463 Zenith, 30050852 Nirjhar Basak, 287398 Roman Pohorecki, 8851075 Mikhail Nilov, 7091902 Juan Martin Lopez, 18086806 Tony Lee, 985626 Ruslan Alekso, 17489150 panumas nikhomkhai
