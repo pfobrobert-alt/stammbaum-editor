@@ -104,6 +104,15 @@ nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 4px 0 var(--re
 .b.me{align-self:flex-end;border-radius:20px 20px 4px 20px;background:var(--lemon);color:var(--lemonInk)}
 .b small{font-size:15px;opacity:.85}
 .b button{font-size:15px;font-weight:700;min-height:36px;text-decoration:underline;text-underline-offset:3px;margin-right:16px}
+.diag{background:var(--noBg);border-radius:16px;padding:14px 16px;display:grid;gap:6px}
+.diag h3{color:var(--no)}
+#stage h3,#show h3{font-size:20px}
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.words div{border:2px solid var(--line);border-radius:12px;padding:8px 12px;line-height:1.3}
+.words b,.words span{display:block}.words b{font-size:18px}.words span{font-size:15px;color:var(--dim)}
+.words .hit{background:var(--lemon);border-color:var(--lemon);color:var(--lemonInk)}.words .hit span{color:inherit}
+#exp{text-align:start;width:100%;max-width:560px;margin:auto;display:grid;gap:10px}#exp[hidden]{display:none}
+#show{justify-content:safe center}#show .words div{border-color:#3a2b0055}#show .words span{color:inherit}
 .end{background:var(--sea);color:#fff;margin:-14px -20px;padding:24px 20px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;text-align:center}
 .end h2{font-size:38px!important;color:#fff!important}
 .end p{font-size:19px}
@@ -112,6 +121,7 @@ nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 4px 0 var(--re
 /* Platz für Statusleiste und Notch */
 .top{padding-top:calc(16px + env(safe-area-inset-top))}.bar{padding-top:calc(12px + env(safe-area-inset-top))}
 #home,#book{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+#show{padding-top:calc(24px + env(safe-area-inset-top))}
 #ready{color:#fff;text-align:center;font-size:15px;padding:18px 0 0}
 </style></head><body>
 <main id="home"><div class="wrap"><div class="top"><h1>Italienisch für Sizilien</h1><p id="stat"></p></div><div id="map"></div><section class="next" id="next" aria-label="Nächster Schritt"></section>
@@ -121,7 +131,7 @@ nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 4px 0 var(--re
 <li>Du rätst zuerst. Wer rät und dann die Lösung sieht, behält mehr als beim bloßen Lesen.</li>
 <li>Du sprichst laut. Laut gesagte Wörter bleiben besser hängen als still gelesene.</li>
 <li>Du wiederholst mit Abstand, kurz bevor du einen Satz vergisst.</li>
-<li>Fehler kosten nichts. Der Satz kommt einfach noch einmal dran.</li></ul>
+<li>Fehler kosten nichts. Die App zeigt dir, was falsch war und warum der Satz so gebaut ist, und fragt ihn später noch einmal.</li></ul>
 <button id="reset">Fortschritt löschen</button></details></div></main>
 <main id="book" hidden><div class="wrap"><div class="top"><h1>Spickzettel</h1></div><input id="q" type="search" placeholder="Suchen, zum Beispiel: Wasser" aria-label="Sätze durchsuchen" autocomplete="off">
 <div class="sos"><span>Notruf in Italien: Polizei, Feuerwehr, Rettung</span><b>112</b></div><div id="list"></div></div></main>
@@ -321,6 +331,143 @@ const STAGES = [
   ["Alle dieci e venti.","Um zehn Uhr zwanzig.",4,[2,0]] ]}
 ];
 
+/* Erklärungen zu content.js, gleiche Reihenfolge.
+   [Bedeutung jedes Wortes, getrennt mit | , Warum der Satz so gebaut ist] */
+const EXPLAIN = {
+wort:[
+ ["guten Tag","Zusammengesetzt aus „buon“ (gut) und „giorno“ (Tag), als ein Wort geschrieben."],
+ ["guten Abend","„Buona“ endet auf a, weil „sera“ (Abend) weiblich ist. Bei „giorno“, männlich, heißt es „buon“."],
+ ["für, um|Gefallen","Wörtlich „als Gefallen“. Steht meist am Ende der Bitte."],
+ ["danke|tausend","Wörtlich „tausend Dank“. „Mille“ steht hinter „grazie“."],
+ ["bitte schön","Wörtlich „ich bitte“. Das -o am Ende heißt „ich“, darum braucht es kein eigenes Wort für „ich“."],
+ ["entschuldigen Sie","Höfliche Aufforderung. Das -i am Ende steht hier für „Sie“, mit -a („scusa“) duzt du."],
+ ["nicht|ich habe|verstanden","„Non“ steht immer direkt vor dem Verb. „Ho capito“ ist die Vergangenheit: haben + verstanden, wie im Deutschen."],
+ ["Sie können|wiederholen|für, um|Gefallen","Nach „può“ steht das zweite Verb in der Grundform: „ripetere“. Eine Frage hat dieselbe Wortfolge wie eine Aussage, nur die Stimme geht nach oben."],
+ ["ich spreche|nur|ein|bisschen|von|Italienisch","„Un po' di“ heißt „ein bisschen von“. Das „di“ gehört immer dazu. „Po'“ ist die Kurzform von „poco“, daher das Häkchen."]
+],
+bar:[
+ ["ich hätte gern|einen|Espresso","„Vorrei“ ist die höfliche Form von „ich will“ (voglio). Danach kommt einfach das, was du möchtest."],
+ ["einen|Cappuccino|und|ein|Hörnchen|für, um|Gefallen","Beim Bestellen reicht die Sache selbst plus „per favore“. „Un“ steht vor männlichen Wörtern auf -o."],
+ ["eine|Granita (Halbgefrorenes)|mit, nach Art der|Mandel|mit|Brioche","„Alla“ ist „a“ + „la“ und nennt die Geschmacksrichtung. „Una“ und „la“, weil „granita“ und „mandorla“ weiblich sind."],
+ ["Sie wünschen|anderes, noch etwas","Das -a in „desidera“ steht hier für „Sie“. Ein eigenes Wort für „Sie“ lässt man weg."],
+ ["es reicht|so|danke","„Basta“ kommt von „bastare“ (reichen). Wörtlich: „Es reicht so.“ Das ist freundlich, nicht barsch."],
+ ["wie viel ist es","Verkürzt aus „quanto è“ (wie viel ist). Vor dem Vokal fällt das o weg, dafür steht der Apostroph."],
+ ["es sind|drei|Euro|und|fünfzig","„Sono“ heißt „es sind“, weil der Preis Mehrzahl ist. „Euro“ bleibt immer gleich. Die Cent hängt man mit „e“ an."],
+ ["ich kann|bezahlen|mit|die|Karte","Nach „posso“ (ich kann) folgt die Grundform „pagare“. Anders als im Deutschen steht sie gleich dahinter, nicht am Satzende."],
+ ["zum, von|tragen|weg","Wörtlich „zum Wegtragen“. „Da“ + Grundform sagt, wozu etwas gedacht ist."]
+],
+zahl:[
+ ["eins|zwei|drei","Die Zahlen bleiben immer gleich, nur „uno“ passt sich an: „un caffè“, „una granita“."],
+ ["vier|fünf|sechs","„Cinque“ klingt wie tschinkwe: ci ist tsch, qu ist kw."],
+ ["sieben|acht|neun|zehn","„Sette“ (sieben) und „sei“ (sechs) verwechselt man leicht."],
+ ["zwanzig|dreißig|fünfzig|hundert","Ab dreißig enden die Zehner auf -anta oder -enta. Die Einer folgen direkt: „trentadue“ ist 32, also Zehner zuerst."],
+ ["es sind|zwölf|Euro","„Sono“ (es sind) steht bei jedem Preis über einem Euro. „Dodici“ ist zwölf, „due“ ist zwei."],
+ ["um|welche|Stunde|Sie öffnen, es öffnet","„A che ora“ heißt „um welche Stunde“. Das Fragewort kommt zuerst, danach gleich das Verb."],
+ ["um|welche|Stunde|Sie schließen, es schließt","Gleich gebaut wie „A che ora apre?“, nur das Verb wechselt: „aprire“ ist öffnen, „chiudere“ schließen."],
+ ["um|acht|von, am|Morgen","Uhrzeiten stehen mit „alle“ (a + le), weil „le ore“ (die Stunden) mitgedacht ist. „Di mattina“ heißt morgens, „di sera“ abends."],
+ ["wir sind|geschlossen|bis|um, zu den|vier","„Chiusi“ endet auf -i, weil „wir“ Mehrzahl ist. „Fino alle“ heißt „bis um“."]
+],
+kauf:[
+ ["wo ist|der|Supermarkt","„Dov'è“ ist „dove“ (wo) + „è“ (ist). Danach kommt der Ort mit Artikel. So fragst du nach allem: „Dov'è il bagno?“"],
+ ["gibt es|einen|Trinkbrunnen|hier|nah","„C'è“ heißt „es gibt“ und bleibt als Frage gleich. „Qui vicino“ ist wörtlich „hier nah“."],
+ ["ist|Wasser|trinkbar","Das Eigenschaftswort steht meist hinter der Sache: „acqua potabile“, also „Wasser trinkbar“."],
+ ["Sie können|füllen|die|Trinkflasche","„Può“ + Grundform ist deine höfliche Bitte für alles. Die Sache kommt ans Ende, anders als im Deutschen."],
+ ["ein|Brötchen|mit|Schinken|und|Käse","Nach „con“ braucht es bei Zutaten keinen Artikel. „Un panino“ ist die Einzahl, „panini“ sind mehrere."],
+ ["wie viel|davon|Sie möchten","„Ne“ heißt „davon“ und steht vor dem Verb. „Vuole“ ist „Sie möchten“."],
+ ["zwei|hundert Gramm|von|Käse|für, um|Gefallen","Nach einer Menge steht „di“: „zwei Etti von Käse“. „Etti“ ist die Mehrzahl von „etto“, also -o wird zu -i."],
+ ["halbes|Kilo|von|Orangen","Auch hier „di“ nach der Menge. „Arance“ ist die Mehrzahl von „arancia“. Vor „mezzo“ steht kein „un“."]
+],
+weg:[
+ ["entschuldigen Sie|wo ist|der (die)|Bahnhof","„Stazione“ ist weiblich, darum „la“. Wörter auf -zione sind immer weiblich."],
+ ["wie|ich komme an|nach, in|Syrakus","Das -o in „arrivo“ heißt „ich“. Vor Städten steht „a“: „a Siracusa“, „a Palermo“."],
+ ["immer|geradeaus","„Sempre“ heißt sonst „immer“, hier: einfach weiter so."],
+ ["nach|rechts","„Destra“ ist rechts. Mit „a“ davor wird daraus „nach rechts“."],
+ ["nach|links","„Sinistra“ ist links, „destra“ rechts. Beide mit „a“ davor."],
+ ["ist es|weit","Das „es“ fällt weg, es steckt schon in „è“. Das Gegenteil ist „vicino“ (nah)."],
+ ["wie viele|Kilometer|es sind","„Quanti“ endet auf -i, weil „chilometri“ männliche Mehrzahl ist. Das Verb kommt ans Ende."],
+ ["gibt es|viel|Steigung","„Molta“ endet auf -a, weil „salita“ weiblich ist. „Molto“ stünde bei männlichen Wörtern."],
+ ["die|Straße|ist|asphaltiert","„Asfaltata“ endet auf -a, passend zu „la strada“. Aussage und Frage sind gleich gebaut, nur der Ton geht hoch."],
+ ["die|Straße|ist|geschlossen","„Chiusa“ mit -a, weil „strada“ weiblich ist. Bei „il negozio“ (Laden) hieße es „chiuso“."]
+],
+rad:[
+ ["mir|Sie können|helfen","„Mi“ (mir, mich) steht vor dem Verb, nicht dahinter. Wörtlich: „Mir können Sie helfen?“"],
+ ["ich habe|durchlöchert","Vergangenheit mit „ho“ + „bucato“. Das Loch steckt im Verb: „buco“ heißt Loch. Den Reifen nennt man gar nicht."],
+ ["Sie haben|eine|Pumpe","„Ha“ heißt hier „haben Sie“. Das h ist stumm, es klingt wie „a“."],
+ ["Sie haben|eine|Kammer|von, mit Luft","„D'aria“ ist „di aria“ (von Luft). „Una camera“ allein wäre ein Zimmer, erst „d'aria“ macht den Schlauch daraus."],
+ ["gibt es|einen|Mechaniker|von, für|Fahrräder|hier|nah","„Biciclette“ ist die Mehrzahl von „bicicletta“: -a wird zu -e. „Di“ verbindet Mechaniker und Fahrräder."],
+ ["sich|ist|gebrochen|die|Kette","Wörtlich „Es ist sich gebrochen die Kette“. „Rotta“ endet auf -a, weil „catena“ weiblich ist. Das Kaputte steht am Ende."],
+ ["die|Bremsen|nicht|sie funktionieren","„I“ und -i zeigen die Mehrzahl. „Non“ steht vor dem Verb, nicht dahinter wie im Deutschen."],
+ ["Sie können|sie reparieren|heute","„Ripararla“ ist „riparare“ + „la“ (sie, die bici). Das kleine Wort hängt sich hinten an die Grundform an."],
+ ["wie viel|Zeit|dafür, es|braucht es","„Ci vuole“ ist eine feste Wendung für „es braucht“. „Tempo“ ist hier Zeit, es kann auch Wetter heißen."],
+ ["ist|fertig|morgen|früh, Morgen","„Pronta“ mit -a, weil „la bici“ gemeint ist. „Domani mattina“ heißt wörtlich „morgen Morgen“."]
+],
+not:[
+ ["Hilfe","Ein einzelnes Wort genügt. Betont auf dem u: a-JU-to."],
+ ["ich habe|gehabt|einen|Unfall","Vergangenheit von „haben“: „ho avuto“. Anders als im Deutschen steht „avuto“ gleich hinter „ho“."],
+ ["rufen Sie|einen Krankenwagen","„Un'“ mit Apostroph steht vor weiblichen Wörtern mit Vokal. „Chiami“ ist die höfliche Aufforderung."],
+ ["wo|sich|Sie befinden","„Trovarsi“ heißt „sich befinden“. Das „si“ (sich) steht vor dem Verb."],
+ ["mir|es macht|weh, schlecht|hier","Wörtlich „Mir macht es weh hier“. „Fare male“ gehört zusammen und heißt wehtun."],
+ ["ich habe|Bedarf|von, an|einen|Arzt","„Aver bisogno di“ ist fest: „Bedarf haben an“. Das „di“ darf nicht fehlen."],
+ ["gibt es|eine|Apotheke|offene","„Aperta“ steht hinter „farmacia“ und endet passend auf -a."],
+ ["mir|sie haben|gestohlen|das|Fahrrad","„Sie haben mir gestohlen“ ohne zu sagen, wer. So drückt man „mir wurde“ aus. „Mi“ steht ganz vorn."],
+ ["Sie können|halten|den|Hund|für, um|Gefallen","Wieder „può“ + Grundform. „Tenere“ heißt halten, „il cane“ kommt danach."]
+],
+zimmer:[
+ ["Sie haben (ihr habt)|ein|Zimmer|für|heute Nacht","„Avete“ ist eigentlich „ihr habt“. So sprichst du ein Hotel oder Lokal als Ganzes an."],
+ ["für|eine|Person|eine|Nacht","Zweimal „una“, weil „persona“ und „notte“ weiblich sind. Ein Verb braucht es nicht."],
+ ["wie viel|es kostet|pro, auf|Nacht","„A notte“ heißt „pro Nacht“, ohne Artikel. Genauso: „a persona“, pro Person."],
+ ["wir sind|zum, beim|vollständig","Wörtlich „Wir sind beim Vollen“. „Al“ ist „a“ + „il“."],
+ ["ich habe|eine|Reservierung","„Ho“ mit stummem h heißt „ich habe“. Wörter auf -zione sind weiblich, also „una“."],
+ ["mir|Sie geben|ein|Dokument, Ausweis|für, um|Gefallen","„Mi“ (mir) steht vor „dà“ (Sie geben). Der Akzent unterscheidet „dà“ (gibt) von „da“ (von)."],
+ ["wo|ich kann|stellen|das|Fahrrad","Fragewort, dann „posso“, dann Grundform. „Bici“ ist kurz für „bicicletta“ und weiblich: „la bici“."],
+ ["das|Frühstück|ist|inbegriffen","„Inclusa“ endet auf -a, weil „la colazione“ weiblich ist."],
+ ["ich kann|waschen|die|Kleidung|hier","„Posso“ + Grundform, dann die Sache, dann der Ort. „I vestiti“ ist Mehrzahl."]
+],
+zelt:[
+ ["gibt es|einen|Campingplatz|offenen|hier|nah","„Aperto“ steht hinter „campeggio“ und endet auf -o, weil das Wort männlich ist."],
+ ["von|wem|ist|dieses|Grundstück","Wörtlich „Von wem ist dieses Grundstück?“. Besitz drückt man mit „di“ aus."],
+ ["ich kann|stellen|das|Zelt|hier","Gleich gebaut wie „Posso lavare i vestiti qui?“. Mit „posso“ + Grundform fragst du immer um Erlaubnis."],
+ ["nur|für|eine|Nacht","„Notte“ endet auf -e, ist aber weiblich, darum „una“."],
+ ["hier|nicht|man|kann","„Si può“ heißt „man kann, man darf“. „Non“ steht davor."],
+ ["ich gehe|weg|morgen|früh, Morgen|früh, bald","„Vado via“ heißt „ich gehe weg“. Für die nahe Zukunft reicht die Gegenwart, wie im Deutschen."],
+ ["ich lasse|alles|sauber","Das -o in „lascio“ heißt „ich“. „Pulito“ passt mit -o zu „tutto“."],
+ ["ich kann|aufladen|das|Telefon","„Ricaricare“ ist „ri-“ (wieder) + „caricare“ (laden). „Il telefono“ ist auch das Handy."],
+ ["wo|ich kann|machen|die|Dusche","Man „macht“ im Italienischen die Dusche: „fare la doccia“."]
+],
+essen:[
+ ["einen|Tisch|für|eine|Person|für, um|Gefallen","„Un tavolo“ ist männlich, „una persona“ weiblich. Für zwei sagst du „per due persone“."],
+ ["die (der)|Speisekarte|für, um|Gefallen","„Il menù“ ist männlich. Betont wird das ù am Ende."],
+ ["Sie haben (ihr habt)|schon|gewählt","„Già“ (schon) steht zwischen „avete“ und „scelto“. „Avete“ spricht den ganzen Tisch an."],
+ ["was|mir|Sie empfehlen","„Mi“ (mir) steht vor dem Verb. Wörtlich: „Was mir empfehlen Sie?“"],
+ ["ich nehme|die|Pasta|nach Art der|Norma","„Alla“ heißt „nach Art der“. „Prendo“ ist beim Bestellen üblich, wie „ich nehme“."],
+ ["zum|trinken","„Da“ + Grundform heißt „zum Trinken“. Kurz für: Was nehmen Sie zu trinken?"],
+ ["eine|Flasche|von Wasser|natürlich, still","„D'acqua“ ist „di acqua“. Nach einer Menge oder einem Behälter steht „di“."],
+ ["es war|sehr gut, köstlich","Die Endung -issimo verstärkt: „buono“ ist gut, „buonissimo“ köstlich. „Era“ heißt „es war“."],
+ ["die (der)|Rechnung|für, um|Gefallen","„Il conto“ ist männlich. In Italien fragst du danach, sie kommt nicht von selbst."]
+],
+plaudern:[
+ ["Freude, freut mich|mich|ich nenne","„Mi chiamo“ heißt wörtlich „ich nenne mich“. „Mi“ steht vor dem Verb."],
+ ["von|wo|du kommst","Das -i in „vieni“ heißt „du“. „Da dove“ ist „woher“."],
+ ["ich komme|aus der|Deutschland","„Dalla“ ist „da“ (aus) + „la“. Länder haben im Italienischen einen Artikel: „la Germania“."],
+ ["ich mache|die (der)|Runde|von der|Sizilien|mit, in|Fahrrad","„Fare il giro di“ heißt „eine Runde um etwas machen“. „Della“ ist „di“ + „la“. Bei Verkehrsmitteln steht „in“."],
+ ["heute|ich mache|achtzig|Kilometer","Kilometer „macht“ man. Nach „oggi“ bleibt das Verb vorn, „ich“ steckt im -o von „faccio“."],
+ ["Sie|Sie sind|von|hier","„Lei“ heißt „Sie“. Meist lässt man es weg, hier betont es: Und Sie, sind Sie von hier?"],
+ ["es ist|wunderschön|hier","„Bello“ (schön) + -issimo ergibt „sehr schön“."],
+ ["ich kann|filmen|hier","„Posso“ + Grundform fragt um Erlaubnis. Genauso: „Posso entrare?“ (Darf ich rein?)"],
+ ["gute|Reise","„Viaggio“ ist männlich, darum „buon“. Bei weiblichen Wörtern „buona“: „buona serata“."]
+],
+zug:[
+ ["eine|Fahrkarte|für, nach|Palermo|für, um|Gefallen","„Per“ nennt hier das Ziel. Dasselbe „per“ steckt auch in „per favore“."],
+ ["ich kann|mitnehmen, bringen|das|Fahrrad|auf dem, in dem|Zug","„Sul“ ist „su“ (auf) + „il“. Im Italienischen ist man „auf“ dem Zug."],
+ ["dafür, es|braucht es|eine|Fahrkarte|für|das|Fahrrad","„Ci vuole“ (es braucht) kennst du von „Quanto tempo ci vuole?“. Danach kommt, was nötig ist."],
+ ["um|welche|Stunde|er fährt ab|der|nächste|Zug","„A che ora“, dann das Verb, dann erst wer. „Prossimo“ steht vor „treno“, wie im Deutschen."],
+ ["von|welchem|Gleis|er fährt ab","„Da che“ heißt „von welchem“. Das „er“ steckt schon in „parte“."],
+ ["der|Zug|ist|in|Verspätung","Wörtlich „Der Zug ist in Verspätung“. Verwendet wird „essere“ (sein), nicht „haben“."],
+ ["es gibt|einen|Streik","„Uno“ statt „un“ steht vor s + Konsonant und vor z: „uno sciopero“, „uno zaino“."],
+ ["ist|dieser|der|Zug|für, nach|Catania","Das Verb steht vorn, dadurch wird „questo“ (dieser) betont."],
+ ["wo|ich muss|aussteigen","„Devo“ (ich muss) + Grundform, gleich gebaut wie „posso“. „Scendere“ heißt auch hinuntergehen."]
+]};
+
 const ISLE="609.2,63.9 615.5,64.8 621.5,67.4 627.6,69.4 630.6,72.5 624.9,74.5 619.4,78.0 615.9,83.3 617.1,87.6 614.7,92.7 611.3,98.3 608.3,104.0 605.7,110.0 602.6,115.7 598.5,120.8 594.5,125.9 590.5,131.0 586.4,136.1 582.6,141.3 579.1,146.8 575.6,152.3 572.1,157.8 568.6,163.3 565.7,169.1 562.6,174.8 558.1,179.3 554.0,184.3 551.0,190.0 551.7,196.2 552.3,202.5 548.8,207.8 548.2,214.2 546.0,220.3 544.8,226.7 542.8,232.9 538.5,237.8 534.2,242.6 531.1,248.3 529.5,254.6 529.1,261.1 529.3,267.6 529.5,274.1 529.7,280.6 531.3,286.8 535.8,291.2 541.5,294.3 547.4,297.0 553.6,298.7 558.0,303.4 560.4,309.4 555.8,308.1 552.8,312.1 551.0,307.0 548.7,311.4 546.4,317.2 548.4,323.3 552.8,327.2 557.9,327.5 555.1,331.4 558.7,336.6 564.8,338.5 568.9,343.0 567.5,348.9 564.2,351.2 568.9,353.4 573.0,357.7 570.0,360.7 564.8,361.6 561.4,365.9 560.0,369.7 553.9,371.6 548.2,374.5 543.2,378.6 540.2,384.2 537.9,390.3 535.5,396.4 533.2,402.5 531.3,408.3 530.9,413.8 533.5,419.8 535.3,426.0 536.9,432.3 536.6,438.6 531.6,442.4 525.6,441.2 520.9,436.8 516.3,432.4 510.6,433.9 505.2,433.1 499.9,429.2 494.1,426.5 487.8,426.1 481.7,428.2 475.8,430.9 471.2,430.2 465.8,428.2 459.3,427.2 454.1,424.5 449.7,419.8 443.7,417.4 437.8,414.7 431.7,414.1 425.3,412.6 419.1,410.9 415.9,405.3 413.1,399.4 410.3,393.5 407.6,387.6 404.8,381.7 402.0,375.8 398.3,370.5 393.8,365.8 389.2,361.2 384.6,356.6 379.8,352.3 374.3,348.8 368.8,345.2 363.0,342.4 357.1,339.6 351.0,337.4 344.6,336.7 338.1,337.2 331.6,337.7 325.2,338.3 319.5,341.3 313.1,340.8 307.6,337.8 302.5,333.7 297.0,330.3 290.9,328.1 284.5,326.8 278.5,324.3 273.2,320.6 268.5,316.1 264.0,311.4 259.4,306.8 254.6,302.5 248.9,299.6 242.5,298.1 236.1,297.1 230.1,294.6 224.7,291.0 219.6,286.9 214.4,283.0 208.8,279.7 203.9,275.6 198.3,272.4 195.2,266.6 190.9,262.1 186.3,257.6 181.2,253.9 176.0,251.0 169.5,250.1 163.1,249.2 156.7,248.6 150.6,249.1 148.8,243.0 145.4,237.7 140.1,234.0 133.9,232.4 127.4,231.6 121.0,231.0 114.5,231.1 108.0,231.3 101.6,232.5 95.1,233.6 88.7,233.8 83.2,231.2 79.4,226.0 75.9,220.5 72.2,215.2 66.7,212.3 60.2,212.0 55.6,207.7 52.3,202.1 49.8,196.1 48.8,189.7 45.5,184.4 43.2,178.6 47.5,176.5 49.9,171.5 51.7,165.8 52.0,159.6 50.1,153.5 53.0,147.8 55.2,141.7 56.9,135.5 56.1,129.4 60.3,126.6 64.6,121.8 69.7,117.7 75.7,118.8 81.0,115.6 84.7,110.5 88.5,107.0 94.6,107.7 97.4,102.3 97.1,95.8 98.5,89.7 102.9,91.7 105.6,97.0 107.9,103.1 110.6,109.0 113.9,114.6 118.8,118.6 123.7,122.3 128.1,126.3 134.3,126.5 140.5,124.7 146.4,121.9 152.3,119.2 157.7,115.5 160.5,110.2 158.9,104.1 159.9,99.0 163.4,94.2 166.9,89.7 173.0,90.8 179.2,92.8 185.6,93.0 190.5,89.5 194.2,86.8 200.4,84.6 206.4,83.3 209.3,88.7 214.6,92.5 215.7,98.6 217.0,104.9 220.2,109.7 226.7,109.2 233.2,108.7 239.7,108.3 245.4,110.9 246.1,116.7 249.4,122.2 255.3,124.7 260.1,129.1 265.4,132.9 271.7,134.4 277.1,136.5 280.6,137.8 287.1,138.9 293.4,139.2 299.4,136.7 305.3,134.0 311.7,132.6 316.4,128.2 322.5,126.3 328.9,125.3 334.2,122.3 339.9,125.4 345.8,128.1 352.3,128.4 358.6,127.0 365.1,127.9 371.5,128.8 377.9,129.7 384.4,129.8 390.9,129.4 397.2,127.7 403.2,125.2 408.9,122.2 414.8,124.9 421.2,123.7 427.4,121.8 433.5,119.5 439.6,117.3 445.7,115.0 451.0,111.3 455.9,107.0 460.1,102.1 464.3,97.2 470.7,96.8 477.2,96.2 483.5,94.6 489.8,92.9 495.7,90.3 502.0,91.4 506.4,96.1 512.4,98.0 518.9,98.2 523.8,101.4 529.3,103.8 535.2,101.1 541.3,98.9 546.6,95.5 550.6,90.4 553.4,84.5 556.2,78.7 556.1,72.7 557.4,77.3 557.2,83.6 563.2,85.7 569.6,85.2 575.8,83.2 581.9,81.1 587.7,78.3 593.1,74.7 598.9,71.8 603.8,67.5",ROAD="206.4,121.1 215.7,126.9 226.8,133.7 239.4,141.2 254.0,148.5 270.6,154.1 288.4,156.6 305.7,156.1 321.2,154.1 335.3,152.3 349.4,151.6 364.5,151.5 380.9,151.1 398.0,149.6 415.4,146.6 432.4,142.1 448.4,136.4 462.7,130.2 475.3,125.0 486.8,121.7 498.6,120.4 512.1,120.2 527.5,119.3 542.8,116.2 555.3,111.6 564.6,107.6 572.8,104.9 582.7,102.4 593.6,99.4 601.9,96.2 603.5,92.0 599.5,86.2 594.8,82.6 590.4,85.8 584.9,94.8 577.6,106.6 569.3,119.4 560.4,132.9 551.4,147.0 542.9,161.8 535.5,177.1 529.2,192.5 523.7,207.8 518.5,223.5 513.9,240.3 511.4,258.8 512.8,277.6 517.8,293.9 523.4,305.4 527.1,312.2 528.7,317.5 530.1,324.6 532.9,333.9 536.6,342.7 539.5,348.5 540.7,350.9 539.7,352.7 535.7,357.6 528.7,367.2 521.0,380.6 515.0,394.8 512.0,405.9 512.0,411.0 512.8,411.1 510.2,409.4 502.1,407.5 490.4,405.5 477.9,403.2 466.1,400.2 455.2,396.1 445.5,390.8 436.7,383.7 428.1,374.3 418.6,362.6 406.9,349.8 392.7,337.4 376.3,327.3 358.9,320.3 342.1,316.0 327.2,313.2 314.1,310.1 302.0,305.5 289.9,299.4 277.2,291.9 263.9,283.9 250.5,275.9 237.5,267.9 224.8,259.5 212.1,250.5 198.7,241.5 184.6,233.2 170.1,226.0 155.3,219.6 140.0,214.3 124.8,210.4 111.0,207.4 99.7,204.2 90.8,200.0 83.7,194.5 78.5,188.3 75.5,181.8 74.6,174.6 75.4,166.2 77.6,157.3 81.1,148.8 86.1,141.4 92.3,135.1 97.7,130.2 99.9,127.4 100.1,127.3 103.2,130.1 113.2,135.2 129.5,138.8 148.0,137.4 163.8,131.1 175.1,123.8 182.7,118.5 188.4,115.9 193.6,115.5 199.2,117.2 206.4,121.1",TOWNS=[["Palermo",0],["Cefalù",0.093],["Milazzo",0.2525],["Messina",0.2821],["Catania",0.4182],["Siracusa",0.4906],["Marina di Ragusa",0.5851],["Licata",0.6837],["Agrigento",0.7364],["Sciacca",0.8057],["Marsala",0.881],["Trapani",0.9047]],ETNA=[511,191];
 
 /* FSRS-5: schätzt, wann ein Satz fast vergessen ist, und legt die Wiederholung dorthin.
@@ -359,6 +506,38 @@ const plural=(n,a,b)=>n+" "+(n===1?a:b);
 /* Alle Sätze */
 const CARDS={};
 STAGES.forEach((s,si)=>{s.n=si;s.cards=s.items.map(([it,de,tip,hear],i)=>CARDS[s.id+"."+i]={id:s.id+"."+i,it,de,tip,hear:!!hear,s})});
+/* Erklärungen und Fehleranalyse */
+const low=w=>w.toLowerCase().replace(/[.,!?]/g,"");
+const words=c=>c.it.split(" ").filter(w=>w!=="…");
+const DICT={};
+STAGES.forEach(s=>s.cards.forEach((c,i)=>{const e=EXPLAIN[s.id]?.[i];if(!e)return;c.why=e[1];c.gloss=e[0].split("|");words(c).forEach((w,k)=>{DICT[s.id+" "+low(w)]??=c.gloss[k];DICT[low(w)]??=c.gloss[k]})}));
+const mean=(w,c)=>DICT[c.s.id+" "+w]||DICT[w]||"";
+const named=(w,c)=>{const m=c.gloss?.[words(c).map(low).indexOf(w)]||mean(w,c);return`<b lang="it">${esc(w)}</b>${m?` (${esc(m)})`:""}`};
+// Vergleicht den gebauten Satz mit dem richtigen: vertauschte, falsche und fehlende Wörter.
+function diagnose(c,got){
+  const want=words(c).map(low),rest=[...got],missing=[],lines=[],mark=new Set();
+  want.forEach(w=>{const i=rest.indexOf(w);if(i<0)missing.push(w);else rest.splice(i,1)});
+  const extra=rest, swap=got.length===want.length&&want.filter((w,i)=>w!==got[i]).length===extra.length&&extra.length;
+  if(swap)want.forEach((w,i)=>{if(w!==got[i]){lines.push(`Statt ${named(got[i],c)} gehört hier ${named(w,c)} hin.`);mark.add(w)}});
+  else{
+    extra.forEach(w=>lines.push(`${named(w,c)} gehört nicht in diesen Satz.`));
+    if(missing.length){lines.push((missing.length>1?"Es fehlen ":"Es fehlt ")+missing.map(w=>named(w,c)).join(", ")+".");missing.forEach(w=>mark.add(w))}
+    // Längste gemeinsame Reihenfolge: was darin fehlt, steht an der falschen Stelle.
+    const a=want.filter(w=>!missing.includes(w)),b=[...got];extra.forEach(w=>b.splice(b.lastIndexOf(w),1));
+    const T=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+    for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)T[i][j]=a[i]===b[j]?1+T[i+1][j+1]:Math.max(T[i+1][j],T[i][j+1]);
+    const moved=[];let i=0,j=0;while(i<a.length){if(j<b.length&&a[i]===b[j]){i++;j++}else if(j<b.length&&T[i][j+1]>=T[i+1][j])j++;else moved.push(a[i++])}
+    if(moved.length){if(!extra.length&&!missing.length)lines.push("Alle Wörter stimmen, nur die Reihenfolge noch nicht.");
+      moved.slice(0,2).forEach(w=>{const k=want.indexOf(w);mark.add(w);lines.push(k?`${named(w,c)} steht direkt hinter <b lang="it">${esc(want[k-1])}</b>.`:`${named(w,c)} steht ganz am Anfang.`)})}
+  }
+  return{lines,mark};
+}
+// Falsche Auswahl: Was hätte die gewählte Antwort bedeutet, und woran erkennt man die richtige?
+function diagnosePick(c,o,key){
+  const other=words(o).map(low),k=words(c).map(low).filter(w=>!other.includes(w)).sort((a,b)=>b.length-a.length)[0];
+  return{lines:[key==="de"?`Du hast „${esc(o.de)}“ gewählt. Das wäre <b lang="it">${esc(o.it)}</b>`:`<b lang="it">${esc(o.it)}</b> heißt „${esc(o.de)}“`,...(k?[`Das wichtige Wort ist ${named(k,c)}.`]:[])],mark:new Set(k?[k]:[])};
+}
+const breakdown=(c,mark=new Set())=>`<h3>Wort für Wort</h3><div class="words">${words(c).map((w,i)=>`<div class="${mark.has(low(w))?"hit":""}"><b lang="it">${esc(w)}</b><span>${esc(c.gloss?.[i]||"")}</span></div>`).join("")}</div>${c.why?`<h3>Warum so?</h3><p>${esc(c.why)}</p>`:""}`;
 const halves=s=>{const m=Math.ceil(s.cards.length/2);return[s.cards.slice(0,m),s.cards.slice(m)]};
 const UNITS=STAGES.flatMap(s=>[0,1,2].map(p=>({s,p,id:s.id+"-"+p,name:["Teil 1","Teil 2","Gespräch"][p]})));
 const KM=710; // Länge der gezeichneten Linie auf der Karte, gerundet
@@ -466,7 +645,8 @@ function list(){
 }
 $("#q").oninput=list;
 $("#list").onclick=e=>{const r=e.target.closest("[data-card]");if(!r)return;const c=CARDS[r.dataset.card],w=$("#show");
-  w.innerHTML=`<div class="big" lang="it">${esc(c.it)}</div><p>${esc(c.de)}</p><div class="btns"><button data-say="1">Anhören</button><button data-say="slow">Langsam</button><button id="x">Schließen</button></div>`;
+  w.innerHTML=`<div class="big" lang="it">${esc(c.it)}</div><p>${esc(c.de)}</p><div class="btns"><button data-say="1">Anhören</button><button data-say="slow">Langsam</button><button id="ex">Erklären</button><button id="x">Schließen</button></div><div id="exp" hidden>${breakdown(c)}</div>`;
+  $("#ex").onclick=()=>{$("#exp").hidden=!$("#exp").hidden};
   w.hidden=false;wireSay(w,c.it);say(c.it);$("#x").onclick=()=>{w.hidden=true;hush();r.focus()};$("#x").focus()};
 
 /* Lektion */
@@ -517,6 +697,11 @@ function step(){
   hush();if(!L.q.length)return end();
   const cur=L.q[0],{c,k}=cur,box=$("#stage");progress(L.n,L.n+L.q.length);foot("");box.scrollTop=0;
   const next=(ok,hard)=>{$("#nx").onclick=()=>advance(cur,ok,hard);$("#nx").focus({preventScroll:true})};
+  // Erklärseite: ersetzt die Aufgabe, damit alles Platz hat.
+  const explain=(d,go,own)=>{
+    box.innerHTML=`${d?`<div class="diag"><h3>Was war falsch?</h3>${own?`<p>Dein Satz: <span lang="it">${esc(own)}</span></p>`:""}${d.lines.map(x=>`<p>${x}</p>`).join("")}</div>`:""}<div><div class="it" lang="it">${esc(c.it)}</div><p>${esc(c.de)}</p></div>${sayBtns}${breakdown(c,d?.mark)}${tip}`;
+    wireSay(box,c.it);box.scrollTop=0;foot('<button class="go" id="nx">Weiter</button>');$("#nx").onclick=go;$("#nx").focus({preventScroll:true})};
+  const why=go=>{$("#why").onclick=()=>explain(null,go)},WHY='<button class="alt" id="why">Satz erklären</button>';
   const tip=c.tip?`<p class="tip">${esc(c.tip)}</p>`:"";
   if(k==="guess"||k==="listen"||k==="pick"){
     const key=k==="pick"?"it":"de",opts=shuffle([c,...others(c,key,2)]);
@@ -526,29 +711,32 @@ function step(){
       const ok=opts[b.dataset.i]===c;
       box.querySelectorAll(".opts button").forEach((x,i)=>{x.disabled=true;if(opts[i]===c)x.classList.add("good");else if(x===b)x.classList.add("bad")});
       if($("#rev"))$("#rev").hidden=false;
-      if(k==="guess"){foot(`<div class="fb"><b>${ok?"Gut geraten!":"Jetzt weißt du es."}</b>Sprich den Satz einmal laut nach.</div>${tip}<button class="go" id="nx">Weiter</button>`,ok?"good":"")}
-      else foot(`<div class="fb"><b>${ok?"Genau!":"Noch nicht."}</b>${ok?"":esc(c.de)+" = "+esc(c.it)}</div>${ok?"":tip}<button class="go" id="nx">Weiter</button>`,ok?"good":"bad");
-      say(c.it);next(ok);
+      say(c.it);
+      if(k!=="guess"&&!ok)return explain(diagnosePick(c,opts[b.dataset.i],key),()=>advance(cur,false));
+      if(k==="guess"){foot(`<div class="fb"><b>${ok?"Gut geraten!":"Jetzt weißt du es."}</b>Sprich den Satz einmal laut nach.</div>${tip}<button class="go" id="nx">Weiter</button>${WHY}`,ok?"good":"")}
+      else foot(`<div class="fb"><b>Genau!</b></div><button class="go" id="nx">Weiter</button>${WHY}`,"good");
+      next(ok);why(()=>advance(cur,ok));
     });
   }
   if(k==="build"){
-    const words=c.it.split(" ").filter(w=>w!=="…"),low=w=>w.toLowerCase().replace(/[.,!?]/g,"");
-    const pool=shuffle([...new Set(c.s.cards.flatMap(x=>x===c?[]:x.it.split(" ").map(low)))].filter(w=>w!=="…"&&!words.map(low).includes(w))).slice(0,words.length<4?3:2);
-    const tiles=shuffle([...words.map(low),...pool]),pick=[];
+    const want=words(c).map(low);
+    const pool=shuffle([...new Set(c.s.cards.flatMap(x=>x===c?[]:x.it.split(" ").map(low)))].filter(w=>w!=="…"&&!want.includes(w))).slice(0,want.length<4?3:2);
+    const tiles=shuffle([...want,...pool]),pick=[];
     box.innerHTML=`<h2>Bau den Satz auf Italienisch.</h2><div class="it" style="font-size:clamp(24px,6.5vw,34px)">${esc(c.de)}</div><div class="tiles" id="ans" aria-label="Dein Satz"></div><div class="tiles" id="pool">${tiles.map((t,i)=>`<button data-i="${i}" lang="it">${esc(t)}</button>`).join("")}</div>`;
     foot('<button class="go" id="chk" disabled>Prüfen</button>');
     const draw=()=>{$("#ans").innerHTML=pick.map((i,p)=>`<button data-p="${p}" lang="it">${esc(tiles[i])}</button>`).join("");box.querySelectorAll("#pool button").forEach((b,i)=>{b.classList.toggle("used",pick.includes(i))});$("#chk").disabled=!pick.length};
     $("#pool").onclick=e=>{const b=e.target.closest("button");if(b&&$("#chk")&&!pick.includes(+b.dataset.i)){pick.push(+b.dataset.i);draw()}};
     $("#ans").onclick=e=>{const b=e.target.closest("button");if(b&&$("#chk")){pick.splice(+b.dataset.p,1);draw()}};
-    $("#chk").onclick=()=>{const ok=pick.map(i=>tiles[i]).join(" ")===words.map(low).join(" ");
-      foot(`<div class="fb"><b>${ok?"Genau!":"Fast. So geht es:"}</b><span lang="it">${esc(c.it)}</span></div>${ok?"":tip}<button class="go" id="nx">Weiter</button>`,ok?"good":"bad");say(c.it);next(ok)};
+    $("#chk").onclick=()=>{const got=pick.map(i=>tiles[i]),ok=got.join(" ")===want.join(" ");say(c.it);
+      if(!ok)return explain(diagnose(c,got),()=>advance(cur,false),got.join(" "));
+      foot(`<div class="fb"><b>Genau!</b><span lang="it">${esc(c.it)}</span></div><button class="go" id="nx">Weiter</button>${WHY}`,"good");next(true);why(()=>advance(cur,true))};
   }
   if(k==="speak"){
     box.innerHTML=`<h2>Sag es laut auf Italienisch.</h2><div class="it">${esc(c.de)}</div><div id="sol" hidden><div class="it" lang="it" style="color:var(--red);margin-bottom:16px">${esc(c.it)}</div>${sayBtns}</div>`;
     foot('<button class="go" id="shw">Gesagt? Lösung zeigen</button>');
     $("#shw").onclick=()=>{$("#sol").hidden=false;wireSay(box,c.it);say(c.it);
       foot(`<p>Wie gut ging es?</p><div class="rate"><button class="r1" data-g="1">Nicht gewusst</button><button data-g="2">Fast</button><button class="r3" data-g="3">Gewusst</button></div>`);
-      document.querySelectorAll(".rate button").forEach(b=>b.onclick=()=>advance(cur,b.dataset.g>1,b.dataset.g==="2"))};
+      document.querySelectorAll(".rate button").forEach(b=>b.onclick=()=>{const g=+b.dataset.g,go=()=>advance(cur,g>1,g===2);g===3?go():explain(null,go)})};
     $("#shw").focus({preventScroll:true});
   }
 }
@@ -568,7 +756,7 @@ function startTalk(u){
     foot(`<div class="opts" style="margin:0">${o.map(x=>`<button data-x="${x}" lang="it">${esc(u.s.cards[x].it)}</button>`).join("")}</div>`);down();
     $("#foot").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{const c=u.s.cards[b.dataset.x];
       if(+b.dataset.x===r){bubble(c.it,c.de,1);say(c.it);i++;turn()}
-      else{miss++;b.classList.add("bad");b.disabled=true;b.innerHTML=esc(c.it)+"<br><small>Passt hier nicht: "+esc(c.de)+"</small>"}});
+      else{miss++;b.classList.add("bad");b.disabled=true;b.innerHTML=esc(c.it)+"<br><small>Das heißt: „"+esc(c.de)+"“ Gesagt wurde aber: „"+esc(de)+"“</small>"}});
   };turn();
 }
 function end(){
@@ -590,6 +778,11 @@ $("#rider").innerHTML=BIKE;
 home();
 }
 </script><script>
-if("serviceWorker"in navigator){const r=document.getElementById("ready");r.textContent="Wird für offline gespeichert …";
-navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>{r.textContent="Gespeichert. Läuft jetzt auch ohne Netz.";navigator.storage?.persist?.()}).catch(()=>{r.textContent="Offline-Speichern hat nicht geklappt. Bitte mit Netz neu laden."})}
+if("serviceWorker"in navigator){
+  const r=document.getElementById("ready"),sw=navigator.serviceWorker,had=!!sw.controller;
+  r.textContent="Wird für offline gespeichert …";
+  // Neue Version ist da: neu laden, aber nie mitten in einer Lektion.
+  sw.addEventListener("controllerchange",()=>{if(had&&document.getElementById("play").hidden)location.reload()});
+  sw.register("sw.js").then(()=>sw.ready).then(()=>{r.textContent="Gespeichert. Läuft jetzt auch ohne Netz.";navigator.storage?.persist?.()}).catch(()=>{r.textContent=had?"Läuft gerade ohne Netz.":"Offline-Speichern hat nicht geklappt. Bitte mit Netz neu laden."});
+}
 </script></body></html>
